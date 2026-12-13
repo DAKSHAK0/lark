@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101014" />
+    <title>Lark · Personal singing studio</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181425' rx='8'/%3E%3Cpath d='M5 17h4l4-9 4 16 5-12 2 5h3' fill='none' stroke='%23c6acff' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell navbar">
+        <button class="brand" data-go="practice" aria-label="Lark home">
+          <svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <g stroke="currentColor" stroke-width="4.6" stroke-linecap="round">
+              <path d="M4 18v6M12 10v21M20 5v21M28 10v11M36 7v5" />
+            </g></svg
+          >Lark
+        </button>
+        <nav aria-label="Main">
+          <button data-go="practice" class="active"><i data-i="studio"></i>Practice</button>
+          <button data-go="library"><i data-i="library"></i>Library</button>
+          <button data-go="progress"><i data-i="chart"></i>Progress</button>
+        </nav>
+        <div class="nav-end">
+          <button id="voice" class="soft"><i data-i="mic"></i><span>My voice</span></button
+          ><button id="settings" class="sq" aria-label="Settings" title="Settings">
+            <i data-i="settings"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <div class="headline">
+        <h1>Practice studio</h1>
+        <button class="primary" id="new"><i data-i="plus"></i>New song</button>
+      </div>
+      <section id="practice">
+        <div class="hero">
+          <canvas id="art" aria-hidden="true"></canvas>
+          <div class="hero-info">
+            <div class="eyebrow" id="style"></div>
+            <h2 id="title"></h2>
+            <div class="meta">
+              <i data-i="note"></i><span id="key"></span><b>·</b><i data-i="tempo"></i
+              ><span id="tempo"></span><b>·</b><span id="level"></span>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="like" class="glass sq" title="Add to favorites" aria-label="Add to favorites">
+              <i data-i="heart"></i></button
+            ><button id="more" class="glass sq" title="Song options" aria-label="Song options">
+              <i data-i="dots"></i>
+            </button>
+          </div>
+          <div class="transport">
+            <button class="play" aria-label="Play" title="Play (Space)" id="play">
+              <i data-i="play"></i>
+            </button>
+            <button id="record"><span class="record-dot"></span>Record</button>
+            <div class="scrub">
+              <time id="elapsed">0:00</time>
+              <div id="timeline">
+                <canvas id="waveform" aria-hidden="true"></canvas
+                ><input
+                  type="range"
+                  min="0"
+                  max="64"
+                  value="0"
+                  step="0.05"
+                  aria-label="Song position"
+                  id="seek"
+                />
+              </div>
+              <time id="duration"></time>
+            </div>
+            <button id="speed" class="sq" aria-label="Playback speed" title="Playback speed">1×</button>
+            <button class="sq" id="mixer" title="Audio mixer" aria-label="Audio mixer">
+              <i data-i="tune"></i>
+            </button>
+          </div>
+        </div>
+        <div class="grid">
+          <article class="panel pitch">
+            <div class="panel-head">
+              <h3><i data-i="wave"></i>Pitch guide</h3>
+              <div class="legend"><span>Melody</span><span>Your voice</span></div>
+            </div>
+            <div class="plot">
+              <canvas id="graph" role="img" aria-label="Pitch targets"></canvas>
+              <div id="note-buttons"></div>
+            </div>
+            <div class="line-row">
+              <button id="prev" class="sq" title="Previous line" aria-label="Previous line">
+                <i data-i="left"></i>
+              </button>
+              <button id="lyrics" title="View all lyrics">
+                <span id="line"></span><span id="next-line"></span>
+              </button>
+              <button id="next" class="sq" title="Next line" aria-label="Next line">
+                <i data-i="right"></i>
+              </button>
+            </div>
+            <div class="tools">
+              <button id="guide" role="switch" aria-checked="true">
+                <span class="switch"></span>Guide melody
+              </button>
+              <button id="loop" aria-pressed="false"><i data-i="repeat"></i>Loop line</button>
+              <button id="all"><i data-i="list"></i>Lyrics</button>
+            </div>
+          </article>
+          <article class="panel coach">
+            <div class="panel-head">
+              <h3><i data-i="sparkle"></i>Vocal coach</h3>
+              <span id="coach-label"></span>
+            </div>
+            <div id="advice"></div>
+          </article>
+        </div>
+        <section id="takes"></section>
+      </section>
+      <section id="library" hidden></section>
+      <section id="progress" hidden></section>
+      <footer>
+        <span><i data-i="head"></i>Headphones help keep the music out of your mic.</span
+        ><a class="source" href="Lark-source.zip" download hidden
+          ><i data-i="code"></i>Download source</a
+        >
+      </footer>
+    </main>
+    <dialog id="modal" aria-labelledby="dialog-heading"><div id="modal-body"></div></dialog>
+    <div id="toast" role="status"></div>
+    <noscript>Enable JavaScript to play and practice in Lark.</noscript>
+  </body>
+</html>

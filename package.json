@@ -1,0 +1,14 @@
+{
+  "name": "lark-singing-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal singing practice with instrument-only compositions and local pitch tracking.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
