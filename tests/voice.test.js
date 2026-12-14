@@ -104,7 +104,7 @@ function replaceGlobal(t, name, value) {
   });
 }
 
-test('worklet records against its audio clock even if delivery is delayed', async (t) => {
+function mockWorklet(t) {
   let worklet,
     workletClass,
     loaded = 0;
@@ -117,7 +117,7 @@ test('worklet records against its audio clock even if delivery is delayed', asyn
     audioWorklet: {
       async addModule(url) {
         loaded++;
-        await import(url + '?worklet');
+        await import(url + '?worklet=' + encodeURIComponent(t.name));
       },
     },
   };
@@ -149,22 +149,67 @@ test('worklet records against its audio clock even if delivery is delayed', asyn
       disconnect() {}
     }
   );
+  return { ctx, get loaded() { return loaded; }, send(frame, input) {
+    globalThis.currentFrame = frame;
+    return worklet.process(input ? [[input]] : []);
+  } };
+}
+
+test('worklet records against its audio clock even if delivery is delayed', async (t) => {
+  const worklet = mockWorklet(t);
+  const { ctx } = worklet;
   const frames = [];
   const mic = await openMic(ctx, (f) => frames.push(f));
   const input = tone(69, 48000, 4096 / 48000);
   for (let i = 0; i < input.length; i += 128) {
-    globalThis.currentFrame = 48000 + i;
-    worklet.process([[input.subarray(i, i + 128)]]);
+    worklet.send(48000 + i, input.subarray(i, i + 128));
   }
   const recording = mic.stop();
   assert.equal(recording.startedAt, 1);
   assert.deepEqual(recording.samples, input);
   assert.equal(frames[0].time, 1.025);
   assert.equal(frames[1].time, 1.05);
-  assert.equal(worklet.process([]), false);
+  assert.equal(worklet.send(0), false);
   const another = await openMic(ctx);
   assert.equal(another.stop().samples.length, 0);
-  assert.equal(loaded, 1);
+  assert.equal(worklet.loaded, 1);
+});
+
+test('a missing worklet span stays silent without moving later audio or scoring the gap', async (t) => {
+  const worklet = mockWorklet(t);
+  const frames = [];
+  const mic = await openMic(worklet.ctx, (frame) => frames.push(frame));
+  const start = 24000;
+  const input = tone(69, 48000, 12800 / 48000);
+  const gapStart = 3840;
+  const gapEnd = gapStart + 5 * 128;
+  const marker = 8960;
+  input[marker] = 0.91;
+  // Use unequal chunk lengths to ensure the code uses actual frame positions.
+  for (let i = 0; i < input.length;) {
+    const next = Math.min(i + (i % 128 === 0 ? 192 : 64), input.length);
+    if (i === gapStart) {
+      i = gapEnd;
+      continue;
+    }
+    worklet.send(start + i, input.subarray(i, next));
+    i = next;
+  }
+
+  const recording = mic.stop();
+  const expected = input.slice();
+  expected.fill(0, gapStart, gapEnd);
+  assert.equal(recording.startedAt, 0.5);
+  assert.equal(recording.samples.length, input.length);
+  assert.equal(recording.samples[marker], input[marker]);
+  assert.deepEqual(recording.samples, expected);
+  const gapMid = (start + (gapStart + gapEnd) / 2) / 48000;
+  assert.ok(frames.some(({ time, midi }) => time === gapMid && midi === null));
+  const afterGap = (start + gapEnd) / 48000;
+  assert.ok(frames.some(({ time, midi }) => time >= afterGap + 0.025 - 1e-9 && Number.isFinite(midi)));
+  assert.ok(!frames.some(({ time, midi }) =>
+    Number.isFinite(midi) && time > (start + gapStart) / 48000 - 0.025 + 1e-9 && time < afterGap + 0.025 - 1e-9
+  ));
 });
 
 test('fallback mic captures PCM copies with centered timestamps and stops once', async (t) => {

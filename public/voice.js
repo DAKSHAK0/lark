@@ -115,13 +115,30 @@ export async function openMic(ctx, onPitch = () => {}) {
   const window = new Float32Array(Math.round(WINDOW_SECONDS * sampleRate));
   const hop = Math.round(sampleRate / HOP_HZ);
   const blocks = [];
-  let source, processor, mute, result, startedAt;
+  let source, processor, mute, result, startedAt, firstFrame;
   let count = 0,
     filled = 0;
 
-  function accept(samples, frame) {
-    if (result) return;
-    if (startedAt == null) startedAt = frame / sampleRate;
+  function accept(samples, frame, useRenderClock = false) {
+    if (result || !samples?.length || !Number.isSafeInteger(frame) || frame < 0) return;
+    if (firstFrame == null) {
+      firstFrame = frame;
+      startedAt = frame / sampleRate;
+    }
+    if (useRenderClock) {
+      const delta = frame - firstFrame - count;
+      if (delta > 0) {
+        // Reserve silence in the recording without allocating it during capture.
+        blocks.push(delta);
+        onPitch({ time: (firstFrame + count + delta / 2) / sampleRate, midi: null, rms: 0 });
+        count += delta;
+        // The next pitch window must contain only real, contiguous samples.
+        filled = 0;
+      } else if (delta < 0) {
+        samples = samples.subarray(-delta);
+        if (!samples.length) return;
+      }
+    }
     blocks.push(samples);
     count += samples.length;
     let offset = 0;
@@ -164,7 +181,7 @@ export async function openMic(ctx, onPitch = () => {}) {
           channelCountMode: 'explicit',
           outputChannelCount: [1],
         });
-        processor.port.onmessage = ({ data }) => accept(data.samples, data.frame);
+        processor.port.onmessage = ({ data }) => accept(data.samples, data.frame, true);
       } catch (error) {
         if (!ctx.createScriptProcessor) throw error;
       }
@@ -193,8 +210,11 @@ export async function openMic(ctx, onPitch = () => {}) {
       const samples = new Float32Array(count);
       let offset = 0;
       for (const block of blocks) {
-        samples.set(block, offset);
-        offset += block.length;
+        if (typeof block === 'number') offset += block;
+        else {
+          samples.set(block, offset);
+          offset += block.length;
+        }
       }
       blocks.length = 0;
       result = { samples, sampleRate, startedAt: startedAt ?? ctx.currentTime };
