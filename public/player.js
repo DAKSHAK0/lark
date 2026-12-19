@@ -18,6 +18,7 @@ export const isBusy = () => starting || !!session;
 export const recording = () => !!session?.mic;
 export const levels = (guide, backing) => {
   if (!session) return;
+  if (guide > 0) session.guideWasOn = true;
   session.guide.gain.setTargetAtTime(guide, ctx.currentTime, 0.012);
   session.backing.gain.setTargetAtTime(backing, ctx.currentTime, 0.012);
 };
@@ -68,6 +69,7 @@ export function halt(keep = true) {
     from: s.from,
     to: end,
     report,
+    guideWasOn: s.guideWasOn,
     evaluated,
     frames: s.frames,
     voice: { samples, sampleRate: pcm.sampleRate },
@@ -105,6 +107,7 @@ export async function startSession({
         return;
       }
     }
+    s.guideWasOn = guide > 0;
     s.guide = ctx.createGain();
     s.guide.gain.value = guide;
     s.guide.connect(ctx.destination);

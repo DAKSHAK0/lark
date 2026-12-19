@@ -20,6 +20,10 @@ const escape = (value) =>
 const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const stamp = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 const rangeText = (r) => noteName(r.low) + ' – ' + noteName(r.high);
+const guideWarning = (take) =>
+  take.guideWasOn && Number.isFinite(take.report.score)
+    ? '<p class="muted">Guide playback may affect this score. For a comparison, record the same line with the guide off.</p>'
+    : '';
 const scoreStr = (n) => (n === null ? 'Unscored' : n + '%');
 const base = {
   id: 'afterglow',
@@ -277,7 +281,7 @@ function coach() {
   } else if (latest) {
     const t = latest;
     $('coach-label').textContent = 'Last take';
-    wrap.innerHTML = `<div class="big-note">${scoreStr(t.report.score)}</div><small>Pitch score · ${Math.round(100 * t.report.coverage)}% voiced</small><p>${escape(t.report.tip)}</p>${button('Practice line ' + (t.weak + 1), 'retry', 'repeat')}`;
+    wrap.innerHTML = `<div class="big-note">${scoreStr(t.report.score)}</div><small>Pitch score · ${Math.round(100 * t.report.coverage)}% voiced</small><p>${escape(t.report.tip)}</p>${guideWarning(t)}${button('Practice line ' + (t.weak + 1), 'retry', 'repeat')}`;
     on('retry', () => {
       stopPreview();
       loop = true;
@@ -1065,6 +1069,7 @@ async function review(t) {
     t.title,
     `<h3>${scoreStr(t.score)} · ${s.key} · ${Math.round(s.bpm)} BPM</h3>
     <p>${escape(report.tip)}</p>
+    ${guideWarning(take)}
     <div id="scorelist" class="scorelist">${report.details.map((d, i) => `<span>${escape(evaluated[i].word)} <small>${d.cents == null ? '—' : (d.cents > 0 ? '+' : '') + d.cents + '¢'}</small></span>`).join('')}</div>
     <p class="muted">Cents show pitch distance. Positive is sharp, negative is flat. A dash means no steady pitch was detected.</p>
     <label class="checkbox"><input type="checkbox" checked id="include">Play with backing track</label>
